@@ -24,8 +24,9 @@ function isReqBodyValid(req){
   if(typeof(req.body.title) !== 'string') return false
   if(typeof(req.body.year) !== 'string') return false
   if(typeof(req.body.poster_path) !== 'string') return false
-  if(typeof(req.body.rating) !== 'number') return false
-  if(req.body.rating < 1 || req.body.rating > 5) return false
+  if (req.body.rating !== null && (typeof req.body.rating !== 'number' || req.body.rating < 1 || req.body.rating > 5)) {
+    return false
+  }
   return true
 }
 
@@ -38,8 +39,9 @@ const writeLimiter = rateLimit({
 })
 
 //GET
-app.get('/watchlist', (req, res) => {  
+app.get('/watchlist', (req, res) => {    
   try{
+    console.log("Watchlist GET request")
     const result = db.prepare('SELECT * FROM watchlist').all()
     res.json(result)
   } catch (err) {

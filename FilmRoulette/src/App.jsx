@@ -22,18 +22,7 @@ function App() {
   const [searchResults, setSearchResults] = useState(null)
   const [viewResultPane, setViewResultsPane] = useState(false)
   const [addedMovies, setAddedMovies] = useState([])
-  const [watchlist, setWatchlist] = useState(() => {    
-    try {
-      if(localStorage.getItem('watchlist')) {
-        return JSON.parse(localStorage.getItem('watchlist'))
-      } else {
-        return []
-      }        
-    } catch (err) {
-      setError(err.message)
-      return []
-    }
-  })
+  const [watchlist, setWatchlist] = useState([])
 
   function handleSpin(){
     var movieOptionsArray = movies.concat(addedMovies)
@@ -66,7 +55,7 @@ function App() {
     setSearchResults(searchResults.filter((m) => m.id !== movie.id))
   }
 
-  function handleWatchedCheck(e){    
+  async function handleWatchedCheck(e){    
     if (e.target.checked) {
       const entry = {
         id: selectedMovie.id,
@@ -75,19 +64,59 @@ function App() {
         poster_path: selectedMovie.poster_path,
         rating: null
       }
-      setWatchlist([...watchlist, entry])
+      try {
+        const response = await fetch('http://localhost:5000/watchlist', {
+          method: 'POST',
+          headers: {
+            'Content-Type': "application/json"
+          },
+          body: JSON.stringify(entry)        
+        })
+        if(!response.ok) throw new Error(`Failed to add movie to watchlist: ${response.status}`)
+        await getWatchlist()
+      } catch (err) {
+        setError(err.message)
+      }
+      
     } else {
-      setWatchlist(watchlist.filter( m => m.id !== selectedMovie.id))
+      try {
+        const response = await fetch(`http://localhost:5000/watchlist/${selectedMovie.id}`, {
+          method: 'DELETE'
+        })
+        if(!response.ok) throw new Error(`Failed to remove movie from watchlist: ${response.status}`)
+        await getWatchlist()
+      } catch (err) {
+        setError(err.message)
+      }
     }    
   }
 
-  function onRating(rating) {    
-    setWatchlist(watchlist.map(entry => 
-      entry.id === selectedMovie.id
-      ? {...entry, rating: rating}
-      : entry
-    ))
-    console.log(watchlist)
+  async function onRating(rating) {       
+    try{
+      const response = await fetch(`http://localhost:5000/watchlist/${selectedMovie.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({rating})
+      })
+      if(!response.ok) throw new Error(`Failed to add rating to movie: ${response.status}`)
+      await getWatchlist()
+    } catch (err) {
+      setError(err.message) 
+    }
+  }
+
+  async function getWatchlist(){
+    try{
+      const response = await fetch('http://localhost:5000/watchlist')
+      if(!response.ok) throw new Error(`Failed to load watchlist: ${response.status}`)
+      const data = await response.json()
+      console.log(data)
+      setWatchlist(data)
+    } catch (err) {
+      setError(err.message)
+    }      
   }
 
   useEffect(() => {
@@ -116,8 +145,8 @@ function App() {
         setError(err.message)
       }
     }
-
-    loadGenres()
+    getWatchlist()
+    loadGenres()    
   }, [])
 
   useEffect(()=> {
@@ -178,10 +207,6 @@ function App() {
     }
     loadMovies();
   }, [selectedGenre]) 
-
-  useEffect(() => {
-    localStorage.setItem('watchlist', JSON.stringify(watchlist))
-  }, [watchlist])
 
   const isWatched = watchlist.some(entry => entry.id === selectedMovie?.id)
   const watchedEntry = watchlist.find(entry => entry.id === selectedMovie?.id)
