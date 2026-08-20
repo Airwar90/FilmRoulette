@@ -20,7 +20,7 @@ function App() {
   const [searchTerm, setSearchTerm] = useState("")
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("")
   const [searchResults, setSearchResults] = useState(null)
-  const [viewResultPane, setViewResultsPane] = useState(false)
+  
   const [addedMovies, setAddedMovies] = useState([])
   const [watchlist, setWatchlist] = useState([])
 
@@ -111,8 +111,7 @@ function App() {
     try{
       const response = await fetch('http://localhost:5000/watchlist')
       if(!response.ok) throw new Error(`Failed to load watchlist: ${response.status}`)
-      const data = await response.json()
-      console.log(data)
+      const data = await response.json()      
       setWatchlist(data)
     } catch (err) {
       setError(err.message)
@@ -152,7 +151,7 @@ function App() {
   useEffect(()=> {
     if(debouncedSearchTerm.trim() === ""){
       setSearchResults(null)
-      setViewResultsPane(false)
+      
       return
     }
     async function handleSearch() {
